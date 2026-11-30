@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -21,9 +19,8 @@ def liste_erstellen(session: Session, name: str) -> Einkaufsliste:
     return liste
 
 
-def liste_bearbeiten(session: Session, liste: Einkaufsliste, name: str) -> Einkaufsliste:
+def liste_bearbeiten(liste: Einkaufsliste, name: str) -> None:
     liste.name = name
-    return liste
 
 
 def liste_loeschen(session: Session, liste: Einkaufsliste) -> None:
@@ -32,11 +29,10 @@ def liste_loeschen(session: Session, liste: Einkaufsliste) -> None:
 
 def artikel_erstellen(
     session: Session, liste: Einkaufsliste, name: str,
-    menge: Decimal | None, einheit: str | None,
+    menge: float | None, einheit: str | None,
 ) -> Einkaufsartikel:
     artikel = Einkaufsartikel(
         einkaufsliste=liste, name=name, menge=menge, einheit=einheit,
-        gekauft_ohne_menge=False, gekaufte_menge="0",
     )
     session.add(artikel)
     return artikel
@@ -47,19 +43,12 @@ def artikel_finden(session: Session, artikel_id: int) -> Einkaufsartikel | None:
 
 
 def artikel_bearbeiten(
-    artikel: Einkaufsartikel, name: str, menge: Decimal | None, einheit: str | None,
-) -> Einkaufsartikel:
+    artikel: Einkaufsartikel, name: str, menge: float | None, einheit: str | None,
+) -> None:
     artikel.name = name
     artikel.menge = menge
     artikel.einheit = einheit
-    return artikel
 
 
 def artikel_loeschen(session: Session, artikel: Einkaufsartikel) -> None:
     session.delete(artikel)
-
-
-def schreibzugriff_sichern(session: Session) -> None:
-    # SQLite-Schreibzugriff vor dem Lesen reservieren, damit eine zweite
-    # Anfrage beim Addieren oder Bearbeiten keinen veralteten Stand verwendet.
-    session.connection().exec_driver_sql("BEGIN IMMEDIATE")

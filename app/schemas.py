@@ -1,47 +1,53 @@
-from decimal import Decimal
-
-from pydantic import BaseModel, ConfigDict, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.business import Einkaufsstatus
 
 
-class ListeErstellen(BaseModel):
-    name: str
+class ListeEingabe(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1)
 
 
-class ArtikelErstellen(BaseModel):
-    name: str
-    menge: Decimal | None = None
+class ArtikelEingabe(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1)
+    menge: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     einheit: str | None = None
 
+    @field_validator("menge")
+    @classmethod
+    def nachkommastellen_pruefen(cls, menge: float | None) -> float | None:
+        if menge is not None and menge != round(menge, 3):
+            raise ValueError("Die Menge darf maximal drei Nachkommastellen haben.")
+        return menge
 
-class ArtikelStatus(BaseModel):
+
+class ArtikelStatusEingabe(BaseModel):
     gekauft: bool
 
 
-class TeileinkaufErfassen(BaseModel):
-    zusaetzliche_menge: Decimal
+class TeileinkaufEingabe(BaseModel):
+    zusaetzliche_menge: float = Field(gt=0, allow_inf_nan=False)
 
-
-class GekaufteMengeKorrigieren(BaseModel):
-    gekaufte_menge: Decimal
+    @field_validator("zusaetzliche_menge")
+    @classmethod
+    def nachkommastellen_pruefen(cls, menge: float) -> float:
+        if menge != round(menge, 3):
+            raise ValueError("Die Menge darf maximal drei Nachkommastellen haben.")
+        return menge
 
 
 class ArtikelAusgabe(BaseModel):
     id: int
     einkaufsliste_id: int
     name: str
-    menge: Decimal | None
+    menge: float | None
     einheit: str | None
-    gekauft: bool
-    gekaufte_menge: Decimal | None
-    restmenge: Decimal | None
+    gekaufte_menge: float | None
+    restmenge: float | None
     status: Einkaufsstatus
-
-    @field_serializer("menge", "gekaufte_menge", "restmenge", when_used="json")
-    def menge_als_text(self, wert: Decimal | None) -> str | None:
-        return format(wert, "f") if wert is not None else None
-
 
 class Fortschritt(BaseModel):
     model_config = ConfigDict(from_attributes=True)
